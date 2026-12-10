@@ -1,0 +1,36 @@
+name: SignalR lifecycle
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'test/**'
+      - 'CodeCoverage.runsettings'
+      - '.github/workflows/signalr-lifecycle.yml'
+  push:
+    branches:
+      - 'fix/signalr-push-lifecycle'
+
+permissions:
+  contents: read
+
+jobs:
+  signalr-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore HTTP API tests
+        run: >-
+          dotnet restore test/AElfScanServer.HttpApi.Tests/AElfScanServer.HttpApi.Tests.csproj
+          --source https://api.nuget.org/v3/index.json
+          --source https://www.myget.org/F/aelf-project-dev/api/v3/index.json
+      - name: Run isolated lifecycle and HTTP tests
+        run: >-
+          dotnet test test/AElfScanServer.HttpApi.Tests/AElfScanServer.HttpApi.Tests.csproj
+          --no-restore --configuration Release
+          --logger trx --settings CodeCoverage.runsettings
+          --results-directory coverage --collect:"XPlat Code Coverage"
