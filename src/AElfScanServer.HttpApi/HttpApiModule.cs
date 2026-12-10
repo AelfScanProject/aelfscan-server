@@ -6,6 +6,7 @@ using AElfScanServer.HttpApi.Options;
 using AElfScanServer.HttpApi.Provider;
 using AElfScanServer.HttpApi.DataStrategy;
 using AElfScanServer.HttpApi.Service;
+using AElfScanServer.HttpApi.Hubs.Push;
 using AElfScanServer.Common;
 using AElfScanServer.Common.GraphQL;
 using AElfScanServer.Common.IndexerPluginProvider;
@@ -116,6 +117,7 @@ public class HttpApiModule : AbpModule
         Configure<GlobalOptions>(configuration.GetSection("BlockChain"));
         Configure<ElasticsearchOptions>(configuration.GetSection("Elasticsearch"));
         Configure<TwitterOptions>(configuration.GetSection("Twitter"));
+        Configure<ExplorePushOptions>(configuration.GetSection("ExplorePush"));
         ConfigureGraphQl(context, configuration);
 
 
@@ -127,6 +129,7 @@ public class HttpApiModule : AbpModule
         context.Services.AddSingleton<IBlockChainIndexerProvider, BlockChainIndexerProvider>();
 
         context.Services.AddSignalR();
+        context.Services.AddExplorePush();
     }
 
     private void ConfigureGraphQl(ServiceConfigurationContext context, IConfiguration configuration)
