@@ -67,7 +67,7 @@ public class TokenService : ITokenService, ISingletonDependency
         IOptionsMonitor<TokenInfoOptions> tokenInfoOptions, ITokenInfoProvider tokenInfoProvider,
         IAddressTypeService addressTypeService,
         IGenesisPluginProvider genesisPluginProvider, ILogger<TokenService> logger,
-        IOptionsMonitor<ElasticsearchOptions> options, IOptionsMonitor<GlobalOptions> globalOptions,
+        IElasticClient elasticClient, IOptionsMonitor<GlobalOptions> globalOptions,
         BlockChainDataProvider blockChainProvider)
     {
         _objectMapper = objectMapper;
@@ -81,10 +81,7 @@ public class TokenService : ITokenService, ISingletonDependency
         _blockChainProvider = blockChainProvider;
         _logger = logger;
         _addressTypeService = addressTypeService;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
         _globalOptions = globalOptions;
     }

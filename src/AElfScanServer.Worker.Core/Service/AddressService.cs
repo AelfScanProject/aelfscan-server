@@ -58,7 +58,7 @@ public class AddressService : IAddressService, ISingletonDependency
         IDistributedCache<string> cache,
         IEntityMappingRepository<TokenInfoIndex, string> tokenInfoRepository,
         IEntityMappingRepository<AccountTokenIndex, string> accountTokenRepository,
-        IObjectMapper objectMapper, IOptionsMonitor<ElasticsearchOptions> options,
+        IObjectMapper objectMapper, IElasticClient elasticClient,
         ILogger<AddressService> logger)
     {
         _repository = repository;
@@ -68,10 +68,7 @@ public class AddressService : IAddressService, ISingletonDependency
         _cache = cache;
         _objectMapper = objectMapper;
         _accountTokenRepository = accountTokenRepository;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
     }
 

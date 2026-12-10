@@ -58,7 +58,7 @@ public class OverviewDataStrategy : DataStrategyBase<string, HomeOverviewRespons
         ILogger<DataStrategyBase<string, HomeOverviewResponseDto>> logger, IDistributedCache<string> cache,
         IChartDataService chartDataService, IEntityMappingRepository<AddressIndex, string> addressRepository,
         IEntityMappingRepository<MergeAddressIndex, string> mergeAddressRepository,
-        IOptionsMonitor<ElasticsearchOptions> options,ITokenPriceService tokenPriceService) : base(
+        IElasticClient elasticClient,ITokenPriceService tokenPriceService) : base(
         optionsAccessor, logger, cache)
     {
         _globalOptions = globalOptions;
@@ -70,10 +70,7 @@ public class OverviewDataStrategy : DataStrategyBase<string, HomeOverviewRespons
         _uniqueAddressRepository = uniqueAddressRepository;
         _chartDataService = chartDataService;
         _addressRepository = addressRepository;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
         _mergeAddressRepository = mergeAddressRepository;
         _tokenPriceService = tokenPriceService;

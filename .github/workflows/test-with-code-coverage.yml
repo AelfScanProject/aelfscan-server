@@ -4,52 +4,46 @@ on:
   push:
     branches:
       - '**'
+  pull_request:
 
-env:
-  DOTNET_INSTALL_DIR: "./.dotnet"
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-      contents: write
-    services:
-      elasticsearch:
-        image: elasticsearch:7.17.0
-        ports:
-          - 9200:9200
-        options: -e="discovery.type=single-node" -e="xpack.security.enabled=false" --health-cmd="curl http://localhost:9200/_cluster/health" --health-interval=10s --health-timeout=5s --health-retries=10
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup dotnet
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0'
-      - name: Verify Elasticsearch connection
-        env:
-          ELASTIC_SEARCH_URL: http://127.0.0.1:${{ job.services.elasticsearch.ports[9200] }}
+          dotnet-version: '8.0.x'
+      - name: Restore and build
         run: |
-          echo $ELASTIC_SEARCH_URL
-          curl -fsSL "$ELASTIC_SEARCH_URL/_cat/health?h=status"
-      - name: Install dependencies
-        run: dotnet restore --verbosity quiet
-
-      - name: Build
-        run: dotnet build --no-restore /clp:ErrorsOnly /p:GeneratePackageOnBuild=false --verbosity quiet
-
-      - name: Test
+          dotnet restore AElfScanServer.sln --verbosity quiet
+          dotnet build AElfScanServer.sln --no-restore -c Release -p:GeneratePackageOnBuild=false --verbosity quiet
+      - name: Unit tests
+        run: dotnet test AElfScanServer.sln --no-restore --no-build -c Release --logger trx --results-directory artifacts/test-results --collect:"XPlat Code Coverage"
+      - name: Publish acceptance app and API host
         run: |
-          for name in `ls ./test/*.Tests/*.csproj | awk '{print $NF}'`;
-          do
-              dotnet test ${name} --no-restore --no-build --logger trx --settings CodeCoverage.runsettings --results-directory coverage --collect:"XPlat Code Coverage" 
-          done
-
-#      - name: Upload coverage reports to Codecov
-#        uses: codecov/codecov-action@v4
-#        with:
-#          fail_ci_if_error: true
-#          files: coverage/*/coverage.cobertura.xml
-#        env:
-#          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          dotnet publish test/AElfScanServer.Elasticsearch.Smoke/AElfScanServer.Elasticsearch.Smoke.csproj --no-restore --no-build -c Release -o artifacts/smoke
+          dotnet publish src/AElfScanServer.HttpApi.Host/AElfScanServer.HttpApi.Host.csproj --no-restore --no-build -c Release -o artifacts/host
+          cmp plugins/AElfScan.Plugin.NFT/bin/Release/net8.0/AElfScan.Plugin.NFT.dll artifacts/host/Plugins/AElfScan.Plugin.NFT.dll
+      - name: Pull isolated test images
+        run: |
+          docker pull docker.elastic.co/elasticsearch/elasticsearch:8.17.10
+          docker pull mcr.microsoft.com/dotnet/aspnet:8.0
+          docker pull python:3.11-slim
+      - name: ES 8 authenticated TLS acceptance
+        run: python3 scripts/es8/run.py --publish artifacts/smoke --output artifacts/es-evidence
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: es8-test-evidence
+          path: |
+            artifacts/test-results
+            artifacts/es-evidence
+          if-no-files-found: warn

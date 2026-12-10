@@ -1,4 +1,5 @@
 using AElf.EntityMapping.Elasticsearch;
+using AElfScanServer.Common.Elasticsearch;
 using AElf.ExceptionHandler.ABP;
 using AElf.Indexing.Elasticsearch;
 using AElf.OpenTelemetry;
@@ -48,7 +49,7 @@ namespace AElfScanServer.HttpApi;
     typeof(AbpAutoMapperModule),
     typeof(AbpAccountHttpApiModule),
     typeof(AbpFeatureManagementApplicationContractsModule),
-    typeof(AElfIndexingElasticsearchModule),
+    typeof(ScanElasticsearchModule),
     typeof(AbpIdentityHttpApiModule),
     typeof(AbpIdentityApplicationContractsModule),
     typeof(AbpCachingStackExchangeRedisModule),

@@ -30,16 +30,13 @@ public class LogEventProvider : AbpRedisCache, ISingletonDependency
 
     public LogEventProvider(
         ILogger<HomePageProvider> logger, IOptionsMonitor<GlobalOptions> blockChainOptions,
-        IOptions<ElasticsearchOptions> options,
+        IElasticClient elasticClient,
         INESTRepository<LogEventIndex, string> logEventIndexRepository,
         IOptions<RedisCacheOptions> optionsAccessor) : base(optionsAccessor)
     {
         _logger = logger;
         _globalOptions = blockChainOptions.CurrentValue;
-        var uris = options.Value.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         _logEventIndexRepository = logEventIndexRepository;
     }
 
