@@ -68,7 +68,7 @@ public class BlockChainDataProvider : AbpRedisCache, ISingletonDependency
         _logger = logger;
         _globalOptions = blockChainOptions.CurrentValue;
         _httpProvider = httpProvider;
-        var uris = options.Value.Url.ConvertAll(x => new Uri(x));
+        // Legacy options parameter is retained for constructor compatibility; ES access uses the injected repository.
         // var connectionPool = new StaticConnectionPool(uris);
         // var settings = new ConnectionSettings(connectionPool);
         // _elasticClient = new ElasticClient(settings);

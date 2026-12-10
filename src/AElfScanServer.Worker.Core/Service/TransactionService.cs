@@ -182,7 +182,7 @@ public class TransactionService : AbpRedisCache, ITransactionService, ITransient
         ILogger<TransactionService> logger, IObjectMapper objectMapper,
         IOptionsMonitor<GlobalOptions> blockChainOptions,
         HomePageProvider homePageProvider, IStorageProvider storageProvider,
-        IOptionsMonitor<ElasticsearchOptions> options, BlockChainIndexerProvider blockChainIndexerProvider,
+        IElasticClient elasticClient, BlockChainIndexerProvider blockChainIndexerProvider,
         IOptionsMonitor<PullTransactionChainIdsOptions> workerOptions,
         IEntityMappingRepository<RoundIndex, string> roundIndexRepository,
         IEntityMappingRepository<NodeBlockProduceIndex, string> nodeBlockProduceRepository,
@@ -235,10 +235,7 @@ public class TransactionService : AbpRedisCache, ITransactionService, ITransient
         _homePageProvider = homePageProvider;
         _blockChainIndexerProvider = blockChainIndexerProvider;
         _storageProvider = storageProvider;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         _workerOptions = workerOptions;
         _roundIndexRepository = roundIndexRepository;
         _nodeBlockProduceRepository = nodeBlockProduceRepository;

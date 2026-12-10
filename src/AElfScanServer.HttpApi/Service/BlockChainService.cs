@@ -99,7 +99,7 @@ public class BlockChainService : IBlockChainService, ITransientDependency
         ITokenIndexerProvider tokenIndexerProvider, IOptionsMonitor<TokenInfoOptions> tokenInfoOptions,
         OverviewDataStrategy overviewDataStrategy,
         IDistributedCache<TransactionDetailResponseDto> transactionDetailCache, ITokenInfoProvider tokenInfoProvider,
-        IOptionsMonitor<ElasticsearchOptions> options)
+        IElasticClient elasticClient)
     {
         _logger = logger;
         _globalOptions = blockChainOptions;
@@ -112,10 +112,7 @@ public class BlockChainService : IBlockChainService, ITransientDependency
         _tokenInfoOptionsMonitor = tokenInfoOptions;
         _overviewDataStrategy = new DataStrategyContext<string, HomeOverviewResponseDto>(overviewDataStrategy);
         _transactionDetailCache = transactionDetailCache;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
         _objectMapper = objectMapper;
     }

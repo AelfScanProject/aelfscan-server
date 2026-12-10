@@ -31,7 +31,7 @@ public class TokenHolderPercentWorker : AsyncPeriodicBackgroundWorkerBase
     public TokenHolderPercentWorker(AbpAsyncTimer timer, IServiceScopeFactory serviceScopeFactory,
         ILogger<TokenHolderPercentWorker> logger, ITokenHolderPercentProvider tokenHolderPercentProvider,
         ITokenIndexerProvider tokenIndexerProvider, IOptionsMonitor<WorkerOptions> workerOptionsMonitor,
-        IOptionsMonitor<ElasticsearchOptions> options, IOptionsMonitor<GlobalOptions> globalOptions)
+        IElasticClient elasticClient, IOptionsMonitor<GlobalOptions> globalOptions)
         : base(timer, serviceScopeFactory)
     {
         _logger = logger;
@@ -39,10 +39,7 @@ public class TokenHolderPercentWorker : AsyncPeriodicBackgroundWorkerBase
         _tokenIndexerProvider = tokenIndexerProvider;
         _workerOptions = workerOptionsMonitor;
         timer.Period = _workerOptions.CurrentValue.GetWorkerPeriodMinutes(WorkerKey) * 60 * 1000;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
         _globalOptions = globalOptions;
     }

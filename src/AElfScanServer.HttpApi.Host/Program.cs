@@ -49,7 +49,7 @@ public class Program
                 .UseApollo()
                 .UseSerilog();
             
-            var combine = Path.Combine(Directory.GetCurrentDirectory(), "Plugins");
+            var combine = Path.Combine(AppContext.BaseDirectory, "Plugins");
 
             await builder.AddApplicationAsync<HttpApiHostModule>(options =>
             {

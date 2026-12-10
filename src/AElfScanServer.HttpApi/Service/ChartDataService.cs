@@ -179,7 +179,7 @@ public class ChartDataService : AbpRedisCache, IChartDataService, ITransientDepe
         IDistributedCache<string> cache,
         IEntityMappingRepository<DailyMergeUniqueAddressCountIndex, string> uniqueMergeAddressRepository,
         IOptionsMonitor<SecretOptions> secretOptions,
-        IOptionsMonitor<ElasticsearchOptions> options) : base(
+        IElasticClient elasticClient) : base(
         optionsAccessor)
     {
         _logger = logger;
@@ -191,10 +191,7 @@ public class ChartDataService : AbpRedisCache, IChartDataService, ITransientDepe
         _cycleCountRepository = cycleCountRepository;
         _globalOptions = globalOptions;
         _hourNodeBlockProduceRepository = hourNodeBlockProduceRepository;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         _avgTransactionFeeRepository = avgTransactionFeeRepository;
         _elfPriceRepository = elfPriceRepository;
         _blockRewardRepository = blockRewardRepository;

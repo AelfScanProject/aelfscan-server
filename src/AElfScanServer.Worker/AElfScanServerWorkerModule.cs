@@ -1,4 +1,6 @@
-﻿using System;
+using AElfScanServer.Common.Elasticsearch;
+using Microsoft.Extensions.Options;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AElf.EntityMapping.Elasticsearch;
@@ -75,11 +77,8 @@ public class AElfScanServerWorkerModule : AbpModule
     {
         var blockChainOptions = configuration.GetSection("BlockChain").Get<GlobalOptions>();
         var indexerOptions = configuration.GetSection("AELFIndexer").Get<AELFIndexerOptions>();
-        var elasticsearchOptions = configuration.GetSection("Elasticsearch").Get<ElasticsearchOptions>();
-        var uris = elasticsearchOptions.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        var elasticClient = new ElasticClient(settings);
+        using var owner = new SecureElasticsearchClient(Microsoft.Extensions.Options.Options.Create(ScanElasticsearchOptions.Read(configuration)));
+        var elasticClient = owner.GetClient();
 
 
         foreach (var indexerOptionsChainId in indexerOptions.ChainIds)
@@ -137,11 +136,8 @@ public class AElfScanServerWorkerModule : AbpModule
     public void ConfigureEsIndex(IConfiguration configuration)
     {
         var indexerOptions = configuration.GetSection("AELFIndexer").Get<AELFIndexerOptions>();
-        var elasticsearchOptions = configuration.GetSection("Elasticsearch").Get<ElasticsearchOptions>();
-        var uris = elasticsearchOptions.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        var elasticClient = new ElasticClient(settings);
+        using var owner = new SecureElasticsearchClient(Microsoft.Extensions.Options.Options.Create(ScanElasticsearchOptions.Read(configuration)));
+        var elasticClient = owner.GetClient();
         if (!elasticClient.Indices.Exists("transactionindex")
                 .Exists)
         {

@@ -39,17 +39,14 @@ public class HomePageProvider : AbpRedisCache, ISingletonDependency
 
     public HomePageProvider(
         ILogger<HomePageProvider> logger, IOptionsMonitor<GlobalOptions> blockChainOptions,
-        IOptions<ElasticsearchOptions> options,IOptionsMonitor<SecretOptions> secretOptions,
+        IElasticClient elasticClient,IOptionsMonitor<SecretOptions> secretOptions,
         INESTRepository<BlockExtraIndex, string> blockExtraIndexRepository,
         INESTRepository<AddressIndex, string> addressIndexRepository,
         IOptions<RedisCacheOptions> optionsAccessor) : base(optionsAccessor)
     {
         _logger = logger;
         _globalOptions = blockChainOptions;
-        var uris = options.Value.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         _blockExtraIndexRepository = blockExtraIndexRepository;
         _addressIndexRepository = addressIndexRepository;
         _secretOptions = secretOptions;

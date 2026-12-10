@@ -72,7 +72,7 @@ public class AddressAppService : IAddressAppService
         IOptionsSnapshot<GlobalOptions> globalOptions, ITokenAssetProvider tokenAssetProvider,
         IAddressInfoProvider addressInfoProvider, IGenesisPluginProvider genesisPluginProvider,
         IBlockChainIndexerProvider blockChainIndexerProvider,
-        IAddressTypeService addressTypeService, IOptionsMonitor<ElasticsearchOptions> options)
+        IAddressTypeService addressTypeService, IElasticClient elasticClient)
     {
         _logger = logger;
         _objectMapper = objectMapper;
@@ -87,10 +87,7 @@ public class AddressAppService : IAddressAppService
         _globalOptions = globalOptions.Value;
         _blockChainIndexerProvider = blockChainIndexerProvider;
         _addressTypeService = addressTypeService;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
     }
 

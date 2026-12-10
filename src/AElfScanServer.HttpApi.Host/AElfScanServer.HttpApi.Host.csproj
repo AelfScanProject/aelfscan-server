@@ -8,6 +8,7 @@
     <ItemGroup>
         <ProjectReference Include="..\AElfScanServer.Application\AElfScanServer.Application.csproj"/>
         <ProjectReference Include="..\AElfScanServer.HttpApi\AElfScanServer.HttpApi.csproj"/>
+        <ProjectReference Include="../../plugins/AElfScan.Plugin.NFT/AElfScan.Plugin.NFT.csproj" ReferenceOutputAssembly="false" />
     </ItemGroup>
 
 
@@ -50,11 +51,24 @@
     </ItemGroup>
 
     <ItemGroup>
-        <AssetsSourceFiles Include="Plugins/*"/>
+        <AssetsSourceFiles Include="Plugins/*" Exclude="Plugins/AElfScan.Plugin.NFT.*" />
+        <Content Remove="Plugins/AElfScan.Plugin.NFT.*" />
+        <None Remove="Plugins/AElfScan.Plugin.NFT.*" />
     </ItemGroup>
 
-    <Target Name="CopyCustomContentOnPublish" AfterTargets="Publish">
+    <Target Name="ResolveNftPluginAssembly">
+        <MSBuild Projects="../../plugins/AElfScan.Plugin.NFT/AElfScan.Plugin.NFT.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="NftPluginAssembly" />
+        </MSBuild>
+    </Target>
+
+    <Target Name="CopyCustomContentOnBuild" AfterTargets="Build" DependsOnTargets="ResolveNftPluginAssembly">
+        <Copy SourceFiles="@(AssetsSourceFiles);@(NftPluginAssembly)" DestinationFolder="$(TargetDir)Plugins/" />
+    </Target>
+
+    <Target Name="CopyCustomContentOnPublish" AfterTargets="Publish" DependsOnTargets="ResolveNftPluginAssembly">
         <Copy SourceFiles="@(AssetsSourceFiles)" DestinationFolder="$(PublishDir)/Plugins/"/>
+        <Copy SourceFiles="@(NftPluginAssembly)" DestinationFolder="$(PublishDir)/Plugins/" />
     </Target>
 
 

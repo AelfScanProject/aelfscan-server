@@ -64,7 +64,7 @@ public class ExploreHub : AbpHub
         LatestBlocksDataStrategy latestBlocksDataStrategy, IOptionsMonitor<GlobalOptions> globalOptions,
         IChartDataService chartDataService,
         IDistributedCache<List<TopTokenDto>> cache, ITokenIndexerProvider tokenIndexerProvider,
-        IObjectMapper objectMapper, IOptionsMonitor<ElasticsearchOptions> options,
+        IObjectMapper objectMapper, IElasticClient elasticClient,
         IDistributedCache<BlocksResponseDto> latestMergeBlocksCache)
     {
         _HomePageService = homePageService;
@@ -82,10 +82,7 @@ public class ExploreHub : AbpHub
         _cache = cache;
         _tokenIndexerProvider = tokenIndexerProvider;
         _objectMapper = objectMapper;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         EsIndex.SetElasticClient(_elasticClient);
         _latestMergeBlocksCache = latestMergeBlocksCache;
     }

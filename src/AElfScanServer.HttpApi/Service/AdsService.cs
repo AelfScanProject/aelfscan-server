@@ -74,7 +74,7 @@ public class AdsService : AbpRedisCache, IAdsService, ITransientDependency
     public AdsService(IOptions<RedisCacheOptions> optionsAccessor, IOptionsMonitor<SecretOptions> secretOptions,
         ILogger<AdsService> logger,
         IClusterClient clusterClient, IEntityMappingRepository<AdsIndex, string> adsRepository,
-        IObjectMapper objectMapper, IOptionsMonitor<ElasticsearchOptions> options,
+        IObjectMapper objectMapper, IElasticClient elasticClient,
         IEntityMappingRepository<AdsBannerIndex, string> adsBannerRepository,
         IEntityMappingRepository<TwitterIndex, string> twitterRepository,
         IOptionsMonitor<TwitterOptions> twitterOptions,
@@ -86,10 +86,7 @@ public class AdsService : AbpRedisCache, IAdsService, ITransientDependency
         _clusterClient = clusterClient;
         _objectMapper = objectMapper;
         _adsRepository = adsRepository;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool);
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
         _adsBannerRepository = adsBannerRepository;
         _twitterRepository = twitterRepository;
         _twitterOptions = twitterOptions;

@@ -73,7 +73,7 @@ public class NftService : INftService, ISingletonDependency
         IOptionsMonitor<ChainOptions> chainOptions, IOptionsMonitor<TokenInfoOptions> tokenInfoOptionsMonitor,
         ITokenInfoProvider tokenInfoProvider, IGenesisPluginProvider genesisPluginProvider,
         IDistributedCache<string> distributedCache, IMemoryCache memoryCache,
-        IOptionsMonitor<ElasticsearchOptions> options, IOptionsMonitor<GlobalOptions> globalOptions
+        IElasticClient elasticClient, IOptionsMonitor<GlobalOptions> globalOptions
     )
     {
         _tokenIndexerProvider = tokenIndexerProvider;
@@ -88,10 +88,7 @@ public class NftService : INftService, ISingletonDependency
         _genesisPluginProvider = genesisPluginProvider;
         _distributedCache = distributedCache;
         _memoryCache = memoryCache;
-        var uris = options.CurrentValue.Url.ConvertAll(x => new Uri(x));
-        var connectionPool = new StaticConnectionPool(uris);
-        var settings = new ConnectionSettings(connectionPool).DisableDirectStreaming();
-        _elasticClient = new ElasticClient(settings);
+        _elasticClient = elasticClient;
         EsIndex.SetElasticClient(_elasticClient);
         _globalOptions = globalOptions;
     }
